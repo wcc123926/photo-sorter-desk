@@ -38,6 +38,7 @@ import {
   FileTextOutlined,
   ExclamationCircleOutlined,
   SettingOutlined,
+  InfoCircleOutlined,
 } from '@ant-design/icons'
 import { format } from 'date-fns'
 import type { ImageInfo, ProcessRecord, ProcessResult } from './types/electron'
@@ -117,6 +118,7 @@ function App() {
   const [showResultModal, setShowResultModal] = useState(false)
   const [lastResult, setLastResult] = useState<ProcessResult | null>(null)
   const [testFolderPath, setTestFolderPath] = useState('')
+  const [testFolderSummary, setTestFolderSummary] = useState<any>(null)
   const [isCreatingTestFolder, setIsCreatingTestFolder] = useState(false)
   
   const messageApi = message.useMessage()[0]
@@ -237,15 +239,17 @@ function App() {
     }
     
     setIsCreatingTestFolder(true)
+    setImages([])
     
     try {
       const result = await window.electronAPI.createTestFolder(sourceDir)
       
       if (result.success && result.path) {
         setTestFolderPath(result.path)
+        setTestFolderSummary((result as any).summary || null)
         messageApi.success({
-          content: '测试文件夹创建成功',
-          duration: 3,
+          content: '测试文件夹创建成功，包含多种测试场景',
+          duration: 4,
         })
       } else {
         messageApi.error({
@@ -533,10 +537,112 @@ function App() {
                 </div>
                 
                 {testFolderPath && (
-                  <div className="test-folder-info">
-                    测试文件夹已创建：
-                    <div className="path">{testFolderPath}</div>
-                  </div>
+                  <Card
+                    size="small"
+                    style={{ marginTop: 16, background: '#e6f7ff', borderColor: '#91d5ff' }}
+                    title={
+                      <span>
+                        <FolderAddOutlined style={{ marginRight: 8 }} />
+                        测试文件夹已创建
+                      </span>
+                    }
+                    extra={
+                      <Button
+                        type="link"
+                        size="small"
+                        onClick={() => handleOpenDirectory(testFolderPath)}
+                      >
+                        <FolderOpenOutlined /> 打开
+                      </Button>
+                    }
+                  >
+                    <div className="path" style={{ marginBottom: 12 }}>
+                      {testFolderPath}
+                    </div>
+                    
+                    {testFolderSummary && (
+                      <Row gutter={[16, 12]}>
+                        <Col xs={24} sm={12}>
+                          <div style={{ fontSize: 12, color: '#8c8c8c', marginBottom: 4 }}>
+                            📅 不同月份文件夹
+                          </div>
+                          <div style={{ fontSize: 14, fontWeight: 600, color: '#1890ff' }}>
+                            {testFolderSummary.differentMonths?.length || 0} 个月份
+                          </div>
+                          <div style={{ fontSize: 11, color: '#8c8c8c', marginTop: 4 }}>
+                            2023年: 3个月 | 2024年: 5个月
+                          </div>
+                        </Col>
+                        
+                        <Col xs={24} sm={12}>
+                          <div style={{ fontSize: 12, color: '#8c8c8c', marginBottom: 4 }}>
+                            📁 嵌套目录结构
+                          </div>
+                          <div style={{ fontSize: 14, fontWeight: 600, color: '#52c41a' }}>
+                            3层深度
+                          </div>
+                          <div style={{ fontSize: 11, color: '#8c8c8c', marginTop: 4 }}>
+                            nested/deep/2023-09-family
+                          </div>
+                        </Col>
+                        
+                        <Col xs={24} sm={12}>
+                          <div style={{ fontSize: 12, color: '#8c8c8c', marginBottom: 4 }}>
+                            🔄 重复文件
+                          </div>
+                          <div style={{ fontSize: 14, fontWeight: 600, color: '#faad14' }}>
+                            {testFolderSummary.duplicates?.count || 0} 个文件
+                          </div>
+                          <div style={{ fontSize: 11, color: '#8c8c8c', marginTop: 4 }}>
+                            相同内容，不同文件名/位置
+                          </div>
+                        </Col>
+                        
+                        <Col xs={24} sm={12}>
+                          <div style={{ fontSize: 12, color: '#8c8c8c', marginBottom: 4 }}>
+                            🚫 非图片文件
+                          </div>
+                          <div style={{ fontSize: 14, fontWeight: 600, color: '#722ed1' }}>
+                            {testFolderSummary.nonImageFiles?.count || 0} 个文件
+                          </div>
+                          <div style={{ fontSize: 11, color: '#8c8c8c', marginTop: 4 }}>
+                            .txt, .json, .md (不会被扫描)
+                          </div>
+                        </Col>
+                        
+                        <Col xs={24} sm={12}>
+                          <div style={{ fontSize: 12, color: '#8c8c8c', marginBottom: 4 }}>
+                            📂 空文件夹
+                          </div>
+                          <div style={{ fontSize: 14, fontWeight: 600, color: '#13c2c2' }}>
+                            {testFolderSummary.emptyFolders?.count || 0} 个文件夹
+                          </div>
+                          <div style={{ fontSize: 11, color: '#8c8c8c', marginTop: 4 }}>
+                            分布在不同层级
+                          </div>
+                        </Col>
+                        
+                        <Col xs={24} sm={12}>
+                          <div style={{ fontSize: 12, color: '#8c8c8c', marginBottom: 4 }}>
+                            💔 损坏图片
+                          </div>
+                          <div style={{ fontSize: 14, fontWeight: 600, color: '#ff4d4f' }}>
+                            {testFolderSummary.corruptedImages?.count || 0} 个文件
+                          </div>
+                          <div style={{ fontSize: 11, color: '#8c8c8c', marginTop: 4 }}>
+                            截断、无效头、零字节等
+                          </div>
+                        </Col>
+                      </Row>
+                    )}
+                    
+                    <Divider style={{ margin: '12px 0' }} />
+                    
+                    <div style={{ fontSize: 12, color: '#8c8c8c' }}>
+                      <InfoCircleOutlined style={{ marginRight: 4 }} />
+                      点击"开始扫描"测试递归扫描功能，扫描后可查看分组和重复检测
+                    </div>
+                  </Card>
                 )}
               </div>
 
@@ -585,34 +691,106 @@ function App() {
 
               {images.length > 0 && (
                 <div>
-                  <div style={{ marginBottom: 16, padding: '12px 16px', background: '#fafafa', borderRadius: 8 }}>
-                    <Row gutter={[16, 8]}>
-                      <Col span={6}>
-                        <div style={{ fontSize: 12, color: '#8c8c8c' }}>总图片数</div>
-                        <div style={{ fontSize: 18, fontWeight: 600, color: '#1890ff' }}>
-                          {images.length}
+                  <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+                    <Col xs={24} sm={12} md={6}>
+                      <Card size="small" style={{ background: '#e6f7ff', borderColor: '#91d5ff' }}>
+                        <Statistic
+                          title="总扫描图片"
+                          value={images.length}
+                          prefix={<FileImageOutlined style={{ color: '#1890ff' }} />}
+                          valueStyle={{ color: '#1890ff' }}
+                        />
+                      </Card>
+                    </Col>
+                    <Col xs={24} sm={12} md={6}>
+                      <Card size="small" style={{ background: '#f6ffed', borderColor: '#b7eb8f' }}>
+                        <Statistic
+                          title="有效图片"
+                          value={validImages.length}
+                          prefix={<CheckCircleOutlined style={{ color: '#52c41a' }} />}
+                          valueStyle={{ color: '#52c41a' }}
+                        />
+                      </Card>
+                    </Col>
+                    <Col xs={24} sm={12} md={6}>
+                      <Card size="small" style={{ background: '#fff2f0', borderColor: '#ffa39e' }}>
+                        <Statistic
+                          title="读取失败"
+                          value={errorImages.length}
+                          prefix={<CloseCircleOutlined style={{ color: '#ff4d4f' }} />}
+                          valueStyle={{ color: '#ff4d4f' }}
+                        />
+                      </Card>
+                    </Col>
+                    <Col xs={24} sm={12} md={6}>
+                      <Card size="small" style={{ background: '#fffbe6', borderColor: '#ffe58f' }}>
+                        <Statistic
+                          title="重复图片"
+                          value={duplicates.length}
+                          prefix={<WarningOutlined style={{ color: '#faad14' }} />}
+                          valueStyle={{ color: '#faad14' }}
+                        />
+                      </Card>
+                    </Col>
+                  </Row>
+                  
+                  <Card size="small" style={{ marginBottom: 16 }}>
+                    <div className="section-title" style={{ marginBottom: 12 }}>
+                      <InfoCircleOutlined /> 扫描详情
+                    </div>
+                    <Row gutter={[16, 12]}>
+                      <Col xs={24} sm={12}>
+                        <div style={{ fontSize: 13, color: '#595959' }}>
+                          <strong>📅 日期分组数：</strong>
+                          <Tag color="blue">{sortedGroups.length} 个</Tag>
+                        </div>
+                        <div style={{ fontSize: 12, color: '#8c8c8c', marginTop: 4 }}>
+                          {sortedGroups.slice(0, 5).map((g, i) => (
+                            <span key={g}>
+                              {i > 0 && ', '}
+                              {g} ({groupedImages[g].length}张)
+                            </span>
+                          ))}
+                          {sortedGroups.length > 5 && `...还有 ${sortedGroups.length - 5} 个`}
                         </div>
                       </Col>
-                      <Col span={6}>
-                        <div style={{ fontSize: 12, color: '#8c8c8c' }}>有效图片</div>
-                        <div style={{ fontSize: 18, fontWeight: 600, color: '#52c41a' }}>
-                          {validImages.length}
+                      <Col xs={24} sm={12}>
+                        <div style={{ fontSize: 13, color: '#595959' }}>
+                          <strong>🔍 递归扫描：</strong>
+                          <Tag color="green">已启用</Tag>
                         </div>
-                      </Col>
-                      <Col span={6}>
-                        <div style={{ fontSize: 12, color: '#8c8c8c' }}>读取失败</div>
-                        <div style={{ fontSize: 18, fontWeight: 600, color: '#ff4d4f' }}>
-                          {errorImages.length}
-                        </div>
-                      </Col>
-                      <Col span={6}>
-                        <div style={{ fontSize: 12, color: '#8c8c8c' }}>可能重复</div>
-                        <div style={{ fontSize: 18, fontWeight: 600, color: '#faad14' }}>
-                          {duplicates.length}
+                        <div style={{ fontSize: 12, color: '#8c8c8c', marginTop: 4 }}>
+                          所有子文件夹中的图片都已被扫描
                         </div>
                       </Col>
                     </Row>
-                  </div>
+                    
+                    {duplicates.length > 0 && (
+                      <>
+                        <Divider style={{ margin: '12px 0' }} />
+                        <div style={{ fontSize: 13, color: '#faad14', fontWeight: 500 }}>
+                          <WarningOutlined style={{ marginRight: 4 }} />
+                          检测到 {duplicates.length} 个重复文件（整理时会自动跳过）
+                        </div>
+                        <div style={{ fontSize: 12, color: '#8c8c8c', marginTop: 4 }}>
+                          这些文件内容相同，整理时只会保留一份
+                        </div>
+                      </>
+                    )}
+                    
+                    {errorImages.length > 0 && (
+                      <>
+                        <Divider style={{ margin: '12px 0' }} />
+                        <div style={{ fontSize: 13, color: '#ff4d4f', fontWeight: 500 }}>
+                          <CloseCircleOutlined style={{ marginRight: 4 }} />
+                          发现 {errorImages.length} 个无法读取的文件
+                        </div>
+                        <div style={{ fontSize: 12, color: '#8c8c8c', marginTop: 4 }}>
+                          可能是损坏的图片或格式不支持，整理时会标记为失败
+                        </div>
+                      </>
+                    )}
+                  </Card>
 
                   <Collapse
                     defaultActiveKey={[sortedGroups[0]]}
