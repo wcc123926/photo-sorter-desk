@@ -1,0 +1,12 @@
+﻿node_modules/
+dist/
+dist-electron/
+release/
+out/
+.snapshots/
+round*_gitdiff.patch
+round*_gitdiff_stat.txt
+round*_gitdiff_files.txt
+round*_pr.patch
+round*_pr_stat.txt
+round*_pr_files.txt
